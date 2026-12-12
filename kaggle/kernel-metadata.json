@@ -1,0 +1,17 @@
+{
+  "id": "ayesha519/fa23-bcs-023-train",
+  "title": "fa23-bcs-023-train",
+  "code_file": "train.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": [
+    "dansbecker/food-101",
+    "ayesha519/fa23-bcs-023-batches",
+    "ayesha519/fa23-bcs-023-checkpoint"
+  ],
+  "competition_sources": [],
+  "kernel_sources": []
+}
