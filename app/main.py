@@ -23,8 +23,9 @@ model.fc = nn.Linear(model.fc.in_features, len(CLASSES))
 model.load_state_dict(ckpt["state_dict"])
 model.eval()
 
+STORE, RES = ckpt.get("store", 208), ckpt.get("res", 192)   # same as training
 TF = transforms.Compose([
-    transforms.Resize(256), transforms.CenterCrop(224), transforms.ToTensor(),
+    transforms.CenterCrop(RES), transforms.ToTensor(),
     transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])])
 
 app = FastAPI(title="Food-101 FA23-BCS-023")
@@ -44,8 +45,9 @@ def accuracy():
 async def predict(image: UploadFile = File(...)):
     try:
         img = Image.open(io.BytesIO(await image.read()))
-        img.draft("RGB", (256, 256))   # same decoding as training
-        x = TF(img.convert("RGB")).unsqueeze(0)
+        img.draft("RGB", (STORE, STORE))   # decode exactly like training
+        img = img.convert("RGB").resize((STORE, STORE), Image.BILINEAR)
+        x = TF(img).unsqueeze(0)
     except Exception:
         raise HTTPException(status_code=400, detail="could not read image")
     with torch.no_grad():
