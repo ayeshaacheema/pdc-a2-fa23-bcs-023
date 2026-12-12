@@ -139,6 +139,10 @@ def train_epochs(model, dev, dl, epochs, lr, tag):
             opt.zero_grad(set_to_none=True)
             scaler.scale(loss).backward(); scaler.step(opt); scaler.update(); sched.step()
             loss_sum += loss.item() * len(y); correct += (out.argmax(1) == y).sum().item(); n += len(y)
+            step = n // len(y)
+            if step % 50 == 0:
+                print(f"[{tag}] epoch {ep + 1} step {step}/{len(dl)}  "
+                      f"{time.time() - t0:.0f}s", flush=True)
         times.append(time.time() - t0)
         print(f"[{tag}] epoch {ep + 1}/{epochs}  loss={loss_sum / n:.3f}  "
               f"train_acc={correct / n:.3f}  time={times[-1]:.0f}s", flush=True)
