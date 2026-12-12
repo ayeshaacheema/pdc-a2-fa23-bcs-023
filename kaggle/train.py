@@ -182,6 +182,25 @@ def train_epochs(model, dev, arr, labels, epochs, lr, tag):
 
 
 @torch.no_grad()
+def recal_bn(model, dev, arr, n=20000):
+    """Re-estimate BatchNorm running stats on clean (test-style) train images.
+    Fixes the train-mode vs eval-mode gap; uses training data only."""
+    m = unwrap(model)
+    bns = [x for x in m.modules() if isinstance(x, nn.modules.batchnorm._BatchNorm)]
+    for bn in bns:
+        bn.reset_running_stats(); bn.momentum = None   # cumulative average
+    m.train()
+    idx_all = np.random.RandomState(0).permutation(len(arr))[:n]
+    for s in range(0, len(idx_all), 256):
+        idx = np.sort(idx_all[s:s + 256])
+        with amp():
+            m(gpu_batch(arr, idx, dev, False))
+    for bn in bns: bn.momentum = 0.1
+    m.eval()
+    print(f"BatchNorm stats recalibrated on {len(idx_all)} train images", flush=True)
+
+
+@torch.no_grad()
 def evaluate(model, dev, arr, labels):
     model.eval(); correct = 0
     for s in range(0, len(arr), 256):
@@ -237,6 +256,7 @@ def main():
             epochs = int(min(20, max(12, left // ep_s)))
             print(f"step={st:.3f}s  epoch~{ep_s / 60:.1f} min  -> EPOCHS={epochs}", flush=True)
         train_epochs(model, dev, arr, y, epochs, lr=0.02, tag="train")
+        recal_bn(model, dev, arr)
         del arr
         acc = evaluate(model, dev, test_arr, test_y)
         metrics = {"accuracy": round(acc, 4), "model_version": "build-0",
@@ -265,6 +285,7 @@ def main():
         arr = cache(food, ids, "retrain")
         y = np.concatenate([np.array(b_lab, dtype=np.int64), lab(sample)])
         train_epochs(model, dev, arr, y, RETRAIN_EPOCHS, lr=0.002, tag="retrain")
+        recal_bn(model, dev, arr)
         acc = evaluate(model, dev, test_arr, test_y)
         metrics = {"accuracy": round(acc, 4),
                    "model_version": os.environ.get("MODEL_VERSION", "retrain"),
